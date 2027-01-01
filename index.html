@@ -118,13 +118,13 @@ const F={min:['시간',1,1,60,v=>v+'분'],pull:['풀업',1,0,50,v=>v+'회'],push
  goal:['목표 라운드',1,1,60,v=>v+'R'],cd:['시작 카운트다운',5,0,30,v=>v+'초'],kg:['무게',2.5,0,400,v=>v+'kg'],reps:['횟수',1,1,50,v=>v+'회'],sets:['세트 수',1,1,20,v=>v+'세트'],rest:['휴식',15,0,300,v=>v?mmss(v):'없음']};
 const SHOW={time:['min'],warm:['rest'],set:['kg','reps','sets','rest'],cindy:['min','pull','push','squat','goal','cd']};
 
-const fresh=()=>({tab:new Date().getDay()===3?'wed':'mon',view:null,cfg:{},work:{},hist:[],run:null,str:{t:0,skip:false}});
+const fresh=()=>({tab:new Date().getDay()===3?'wed':'mon',view:null,cfg:{},work:{},hist:[],run:null,str:{skip:false}});
 let S=fresh(),saveOk=true,undo=null,ask=false,last='',ac=null,lock=null;
 function clean(o){const f=fresh();if(!o||typeof o!=='object')return f;
  f.tab=['mon','wed','str','log'].includes(o.tab)?o.tab:f.tab;
  for(const k in PROG)for(const x of PROG[k]){const c=o.cfg?.[k+x.id];if(c)for(const p of SHOW[x.type])if(p in x&&p in c)(f.cfg[k+x.id]??={})[p]=num(c[p],F[p][2],F[p][3],x[p])}
  for(const k in PROG){const w=o.work?.[k];if(w&&typeof w.date==='string')f.work[k]={date:w.date,cindy:w.cindy||null,done:Object.fromEntries(Object.entries(w.done||{}).map(([i,a])=>[i,Array.isArray(a)?a.filter(Boolean).length:num(+a,0,99,0)]))}}
- f.str={t:num(o.str?.t,0,1e5,0),skip:!!o.str?.skip};
+ f.str={skip:!!o.str?.skip};
  f.hist=Array.isArray(o.hist)?o.hist.filter(h=>h&&typeof h.date==='string'):[];
  const r=o.run;if(r&&PROG[r.k]?.some(x=>x.id===r.id))f.run=r;
  if(PROG[f.tab]?.some(x=>x.id===o.view))f.view=o.view;return f}
@@ -218,7 +218,7 @@ setInterval(tick,200);
 
 // 스트레칭 영상: 파일은 IndexedDB에만 저장. 구간은 [이름, 설명, 설명 시작(초), 동작 시작(초)]
 const CH=[['햄스트링','앉아서 다리 뻗고 앞으로 숙이기',0,82],['엉덩이와 안쪽 허벅지','다리 벌리고 앞으로 숙이기',179,239],['안쪽 허벅지','발바닥 붙인 나비 자세',331,392],['옆구리와 안쪽 허벅지','다리 벌리고 옆으로 숙이기',468,533],['고관절 앞뒤','골반을 돌리며 좌우 전환',762,824],['어깨 위로 뻗기','엎드려 가슴 내리기',926,986],['어깨 앞쪽','팔 뒤로 두고 몸 돌리기',1066,1109],['등과 가슴','브릿지 자세',1187,1219]],END=1258,LEN=1311;
-const V=$('vid');let url=null,fits=true,cur=-1,saved=0;
+const V=$('vid');let url=null,fits=true,cur=-1;
 const idb=(mode,fn)=>new Promise((ok,no)=>{const q=indexedDB.open('stretch',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=()=>no(q.error);q.onsuccess=()=>{const d=q.result,t=d.transaction('f',mode),x=fn(t.objectStore('f'));t.oncomplete=()=>{d.close();ok(x.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}}});
 // 폰에 저장한 영상이 있으면 그걸, 없으면 페이지에 올린 stretch.mp4를 재생
 function showVid(b){if(url)URL.revokeObjectURL(url);url=b?URL.createObjectURL(b):null;$('pick').hidden=true;$('player').hidden=false;V.src=url||'stretch.mp4'}
@@ -226,16 +226,14 @@ const chAt=t=>{let i=-1;CH.forEach((c,n)=>{if(t>=c[2]-.3)i=n});return t>=END?CH.
 function chaps(){$('chaps').innerHTML=fits?CH.map((c,i)=>{const a=S.str.skip?c[3]:c[2],z=CH[i+1]?.[2]??END;return`<button data-a="chap" data-v="${i}" aria-current="${i===cur}"><span><strong>${c[0]}</strong><span class="dim">${c[1]}</span></span><span>${mmss(z-a)}</span></button>`}).join(''):'';
  const s=CH.reduce((n,c,i)=>n+(CH[i+1]?.[2]??END)-c[3],0);$('strInfo').textContent=fits?`영상 보며 따라하기, 8동작 약 ${Math.round((S.str.skip?s:END)/60)}분`:'영상 보며 따라하기'}
 const go=i=>{const c=CH[i];if(!c)return;V.currentTime=S.str.skip?c[3]:c[2];V.play().catch(()=>{})};
-V.addEventListener('loadedmetadata',()=>{fits=Math.abs(V.duration-LEN)<4;if(S.str.t>2&&S.str.t<V.duration-5)V.currentTime=S.str.t;else if(fits&&S.str.skip)V.currentTime=CH[0][3];cur=chAt(V.currentTime);chaps()});
+V.addEventListener('loadedmetadata',()=>{fits=Math.abs(V.duration-LEN)<4;if(fits&&S.str.skip)V.currentTime=CH[0][3];cur=chAt(V.currentTime);chaps()});
 V.addEventListener('error',()=>{$('pick').hidden=false;$('player').hidden=true;if(S.tab==='str')toast('영상을 불러오지 못했어요. 인터넷을 확인하거나 폰에 있는 영상을 골라주세요')});
 for(const e of['play','pause'])V.addEventListener(e,()=>$('vplay').textContent=V.paused?'재생':'멈춤');
-V.addEventListener('ended',()=>{S.str.t=0;store()});
 V.addEventListener('timeupdate',()=>{const t=V.currentTime;if(fits){const i=chAt(t),c=CH[i];
   if(S.str.skip&&!V.paused&&!V.seeking){if(c&&t<c[3]-.5){V.currentTime=c[3];return}if(i===CH.length&&cur===CH.length-1){V.pause();toast('스트레칭 끝, 수고했어요')}}
-  if(i!==cur){cur=i;chaps()}}
- if(Math.abs(t-saved)>5){saved=t;S.str.t=t;store()}});
+  if(i!==cur){cur=i;chaps()}}});
 $('strSkip').checked=S.str.skip;$('strSkip').addEventListener('change',e=>{S.str.skip=e.target.checked;store();chaps()});
-$('strFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;S.str.t=0;$('pickTxt').textContent='저장하는 중...';showVid(f);
+$('strFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('pickTxt').textContent='저장하는 중...';showVid(f);
  try{await idb('readwrite',s=>s.put(f,'v'));navigator.storage?.persist?.().catch(()=>{});toast('영상을 저장했어요. 다음부터 바로 재생돼요')}catch(x){toast('폰에 저장하지 못했어요. 지금은 볼 수 있지만 다음에 다시 골라야 해요')}
  $('pickTxt').textContent='영상 고르기'});
 idb('readonly',s=>s.get('v')).catch(()=>null).then(b=>{if(!url)showVid(b)});
@@ -244,7 +242,7 @@ chaps();
 const A={
  vplay(){V.paused?V.play().catch(()=>toast('재생할 수 없어요')):V.pause()},
  chap(d){go(+d.v)},chNext(){fits?cur+1<CH.length?go(cur+1):toast('마지막 동작이에요'):V.currentTime+=30},chPrev(){fits?go(Math.max(0,cur-1)):V.currentTime-=30},
- strDone(){if(S.hist.some(h=>h.k==='str'&&h.date===day())){toast('오늘 스트레칭은 이미 기록했어요');return}V.pause();const h={id:Date.now()+'str',date:day(),k:'str',items:['영상 따라하기'],cindy:null,dead:null};S.hist.unshift(h);S.str.t=0;toast('스트레칭을 기록했어요',()=>S.hist=S.hist.filter(x=>x.id!==h.id))},
+ strDone(){if(S.hist.some(h=>h.k==='str'&&h.date===day())){toast('오늘 스트레칭은 이미 기록했어요');return}V.pause();const h={id:Date.now()+'str',date:day(),k:'str',items:['영상 따라하기'],cindy:null,dead:null};S.hist.unshift(h);toast('스트레칭을 기록했어요',()=>S.hist=S.hist.filter(x=>x.id!==h.id))},
  strDel(){V.pause();$('strFile').click()},
  tab(d){S.tab=d.v;S.view=null;scrollTo(0,0)},open(d){S.view=d.v;$('live').scrollTop=0},close(){S.view=null},
  cfg(d){const x=get(S.tab,S.view),f=F[d.v];(S.cfg[S.tab+x.id]??={})[d.v]=num(x[d.v]+d.d*f[1],f[2],f[3],x[d.v])},
