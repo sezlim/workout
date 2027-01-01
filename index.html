@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>신디 데드 루틴</title>
+<meta name="claude:search" content="한국어 운동 타이머와 기록장. 월요일은 시간과 횟수를 설정하는 신디(AMRAP) 타이머와 라운드 카운터, 수요일은 데드리프트 5x5와 로테이션 런지 세트 카운터, 휴식 타이머, 지난 기록을 보여준다. 검은 바탕에 주황 버튼과 큰 숫자. Cindy WOD timer, workout log, gym tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#121110">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--bg:#121110;--card:#242220;--up:#363330;--line:#45413d;--ink:#fff;--dim:#b9b3ad;--hot:#ff5f1a;--on:#1a0a02}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.5 "Pretendard Variable",Pretendard,Roboto,"Noto Sans KR",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+h1,h2,p{margin:0}h1{font-size:40px;line-height:1.05;font-weight:800;letter-spacing:-.02em}h2{font-size:20px;line-height:1.3;font-weight:700}
+.dim{color:var(--dim)}.hot{color:var(--hot)}
+.go{display:block;width:100%;min-height:64px;border-radius:24px;background:var(--hot);color:var(--on);font-size:19px;font-weight:800}
+.sub{display:block;width:100%;color:var(--dim);font-weight:600}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:560px;margin:auto;padding:28px 20px 210px}
+header{margin-bottom:24px}header p{margin-top:8px;font-size:17px}
+.card{background:var(--card);border-radius:28px;padding:20px;margin-bottom:14px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.item{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left}.item strong{display:block;font-size:20px;line-height:1.3}.st{flex:none;font-size:24px;font-weight:800;color:var(--dim)}.st.ok{color:var(--hot)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+.step{display:flex;align-items:center;background:var(--up);border-radius:16px}
+.step button{width:46px;font-size:22px;font-weight:700}.step b{min-width:74px;text-align:center}
+.reps{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0 8px}
+.reps b{display:block;font-size:44px;line-height:1.1;font-weight:800;color:var(--hot)}
+.pill{background:var(--up);border-radius:16px;padding:0 18px;font-weight:700;flex:none}
+nav{position:fixed;inset:auto 0 0;background:#1b1918;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:2}
+nav button{flex:0 1 187px;min-height:64px;font-weight:700;color:var(--dim)}
+nav button[aria-current=page]{color:var(--hot)}
+#toast{position:fixed;inset:16px 16px auto;max-width:520px;margin:auto;background:#fff;color:#1a1412;border-radius:18px;padding:8px 8px 8px 18px;display:flex;align-items:center;justify-content:space-between;min-height:56px;font-weight:600;z-index:9}
+#toast button{color:#b53a00;font-weight:800;padding:0 14px}
+</style>
+<main id="app"></main>
+<nav aria-label="메뉴"><button data-a="tab" data-v="mon">월요일</button><button data-a="tab" data-v="wed">수요일</button><button data-a="tab" data-v="log">기록</button></nav>
+
+<style>
+#live{position:fixed;inset:0;background:var(--bg);z-index:5;overflow:auto}
+#live>div{max-width:560px;min-height:100%;margin:auto;padding:16px 20px 24px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;text-align:center}
+.left{text-align:left}.left .row:first-child{margin-top:0}#live .card{margin:0}#live h1+p{margin-top:8px}
+#live .top{align-items:center}
+.rd{width:60px;height:60px;border-radius:50%;background:var(--card);font-weight:700;font-size:15px}
+#time{font-size:clamp(84px,27vw,140px);line-height:1;font-weight:800;letter-spacing:-.04em}
+.big{font-size:clamp(84px,26vw,130px);line-height:1;font-weight:800}
+.track{height:8px;border-radius:4px;background:var(--up);overflow:hidden;margin-top:14px}.track i{display:block;height:100%;background:var(--hot)}
+#live .reps{background:var(--card);border-radius:24px;padding:14px;margin:0}#live .reps b{font-size:30px}
+#hit{min-height:104px;font-size:24px}
+.ask{display:grid;gap:10px}.ask .alt{background:var(--up);border-radius:24px;min-height:60px;font-weight:700}
+</style>
+<section id="live" aria-label="신디 타이머" hidden></section>
+
+<style>
+.key{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}.key .card{margin:0}
+.key b{display:block;font-size:44px;line-height:1.1;font-weight:800}
+.hist{display:flex;justify-content:space-between;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
+.hist button{color:var(--dim);flex:none;padding:0 6px}.hist p{white-space:pre-line}
+.b{display:grid;grid-template-columns:56px 1fr 72px;gap:10px;align-items:center;margin-top:10px;font-size:14px}.b i{display:block;height:18px;border-radius:6px;background:var(--hot)}
+textarea{width:100%;min-height:90px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:12px;font:16px/1.4 inherit;margin-top:12px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+</style>
+
+<script>
+{
+const KEY='cindy-dead-v1',$=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pad=n=>String(n).padStart(2,'0');
+const day=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+pad(s%60)};
+const num=(v,a,b,d)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d;
+
+// 운동 구성: 여기 숫자를 바꾸면 기본 루틴이 바뀐다
+const PROG={
+ mon:[
+  {id:'wu',type:'time',name:'워밍업',note:'손목, 어깨, 고관절, 발목',min:5},
+  {id:'jump',type:'set',name:'니드라이브 점프',note:'맨몸으로 좌우 번갈아. 착지 후 1~2초 멈추기',side:1,sets:2,reps:4,rest:60},
+  {id:'lunge',type:'set',name:'로테이션 런지 + 무릎 들기',note:'앞다리 쪽으로 회전하고 정면에서 일어나기',side:1,sets:2,reps:6,kg:5,rest:90},
+  {id:'cindy',type:'cindy',name:'신디',note:'정한 시간 동안 최대한 많은 라운드',min:20,pull:5,push:10,squat:15,goal:15,cd:10}],
+ wed:[
+  {id:'wu',type:'time',name:'워밍업',note:'고관절 돌리기, 런지 자세로 몸통 회전',min:5},
+  {id:'warm',type:'warm',name:'데드리프트 가벼운 세트',note:'본 세트 무게에 맞춰 자동 계산',sets:3,rest:60},
+  {id:'dead',type:'set',name:'데드리프트',note:'허리가 말리면 그날은 거기서 끝내기',sets:5,reps:5,kg:120,rest:120},
+  {id:'lunge',type:'set',name:'로테이션 런지 + 무릎 들기',note:'한 발로 서서 1~2초 버티기',side:1,sets:2,reps:6,kg:10,rest:90}]};
+// 설정 항목: 이름, 간격, 최소, 최대, 표시
+const F={min:['시간',1,1,60,v=>v+'분'],pull:['풀업',1,0,50,v=>v+'회'],push:['푸시업',1,0,100,v=>v+'회'],squat:['스쿼트',1,0,100,v=>v+'회'],
+ goal:['목표 라운드',1,1,60,v=>v+'R'],cd:['시작 카운트다운',5,0,30,v=>v+'초'],kg:['무게',2.5,0,400,v=>v+'kg'],reps:['횟수',1,1,50,v=>v+'회'],sets:['세트 수',1,1,20,v=>v+'세트'],rest:['휴식',15,0,300,v=>v?mmss(v):'없음']};
+const SHOW={time:['min'],warm:['rest'],set:['kg','reps','sets','rest'],cindy:['min','pull','push','squat','goal','cd']};
+
+const fresh=()=>({tab:new Date().getDay()===3?'wed':'mon',view:null,cfg:{},work:{},hist:[],run:null});
+let S=fresh(),saveOk=true,undo=null,ask=false,last='',ac=null,lock=null;
+function clean(o){const f=fresh();if(!o||typeof o!=='object')return f;
+ f.tab=['mon','wed','log'].includes(o.tab)?o.tab:f.tab;
+ for(const k in PROG)for(const x of PROG[k]){const c=o.cfg?.[k+x.id];if(c)for(const p of SHOW[x.type])if(p in x&&p in c)(f.cfg[k+x.id]??={})[p]=num(c[p],F[p][2],F[p][3],x[p])}
+ for(const k in PROG){const w=o.work?.[k];if(w&&typeof w.date==='string')f.work[k]={date:w.date,cindy:w.cindy||null,done:Object.fromEntries(Object.entries(w.done||{}).map(([i,a])=>[i,Array.isArray(a)?a.filter(Boolean).length:num(+a,0,99,0)]))}}
+ f.hist=Array.isArray(o.hist)?o.hist.filter(h=>h&&typeof h.date==='string'):[];
+ const r=o.run;if(r&&PROG[r.k]?.some(x=>x.id===r.id))f.run=r;
+ if(PROG[f.tab]?.some(x=>x.id===o.view))f.view=o.view;return f}
+try{const t=localStorage.getItem(KEY);if(t)S=clean(JSON.parse(t))}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));saveOk=true}catch(e){saveOk=false}};
+
+const ex=(k,id)=>PROG[k].find(x=>x.id===id),get=(k,id)=>({...ex(k,id),...S.cfg[k+id]});
+const W=k=>S.work[k]??={date:day(),done:{},cindy:null};
+const cnt=(k,id)=>S.work[k]?.done[id]||0;
+const warmSets=()=>{const w=get('wed','dead').kg;return[[.5,5],[.67,3],[.83,2]].map(([p,r])=>[Math.max(20,Math.round(w*p/5)*5),r])};
+const repTxt=x=>(x.side?'좌우 ':'')+x.reps+'회';
+function archive(k){const w=S.work[k];if(!w)return false;const items=[];let dead=null;
+ for(const q of PROG[k]){const x=get(k,q.id),n=cnt(k,x.id);
+  if(x.type==='cindy'){const c=w.cindy;if(c)items.push(`신디 ${c.min}분: ${c.rounds}라운드${c.extra?' + '+c.extra+'회':''}`)}
+  else if(n&&x.type==='set'){items.push(`${x.name}: ${x.kg?x.kg+'kg ':''}${repTxt(x)} ${n}세트`);if(x.id==='dead')dead=x.kg}
+  else if(n&&x.type==='time')items.push('워밍업')}
+ if(!items.length)return false;
+ S.hist.unshift({id:Date.now()+k,date:w.date,k,items,cindy:w.cindy,dead});delete S.work[k];return true}
+// 지난 날 운동을 저장하지 않았으면 그 날짜로 자동 저장
+for(const k in PROG)if(S.work[k]&&S.work[k].date!==day()&&!S.run){if(!archive(k))delete S.work[k]}
+
+function beep(f=880,t=.15){try{navigator.vibrate?.(t*1000)}catch(e){}
+ if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.35,n);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+t)}
+const unlock=()=>{try{ac??=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}};
+async function awake(){try{if(S.run&&!lock&&document.visibilityState==='visible'){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}else if(!S.run&&lock)await lock.release()}catch(e){}}
+document.addEventListener('visibilitychange',awake);
+let tt;function toast(m,fn){undo=fn||null;let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.append(t)}
+ t.hidden=false;t.innerHTML=`<span>${esc(m)}</span>${fn?'<button data-a="undo">되돌리기</button>':''}`;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,5000)}
+
+const step=(a,v,txt,label)=>`<div class="step"><button data-a="${a}" data-v="${v}" data-d="-1" aria-label="${label} 줄이기">−</button><b>${txt}</b><button data-a="${a}" data-v="${v}" data-d="1" aria-label="${label} 늘리기">+</button></div>`;
+const trio=x=>`<div class="reps"><p><b>${x.pull}</b>풀업</p><p><b>${x.push}</b>푸시업</p><p><b>${x.squat}</b>스쿼트</p></div>`;
+const sum=x=>x.type==='time'?x.min+'분':x.type==='warm'?warmSets().map(w=>w[0]).join(', ')+'kg':x.type==='cindy'?`${x.min}분, ${x.pull} / ${x.push} / ${x.squat}`:`${x.kg?x.kg+'kg, ':''}${repTxt(x)}, ${x.sets}세트`;
+function item(k,q){const x=get(k,q.id),n=cnt(k,x.id),c=S.work[k]?.cindy;
+ const st=x.type==='cindy'?(c?c.rounds+'R':''):x.type==='time'?(n?'완료':''):n?n+'/'+x.sets:'';
+ const ok=x.type==='cindy'?!!c:x.type==='time'?!!n:n>=x.sets;
+ return`<button class="card item" data-a="open" data-v="${x.id}"><span><strong>${x.name}</strong><span class="dim">${sum(x)}</span></span><span class="st ${ok?'ok':''}">${st||'›'}</span></button>`}
+function setup(){const k=S.tab,x=get(k,S.view),n=x.type==='cindy'?0:cnt(k,x.id);
+ return`<div><div class="top"><button class="rd" data-a="close">닫기</button><span class="dim">운동 설정</span><span style="width:60px"></span></div>
+ <div class="left"><h1>${x.name}</h1><p class="dim">${x.note}</p></div>
+ ${x.type==='warm'?`<div class="reps">${warmSets().map(w=>`<p><b>${w[0]}</b>kg ${w[1]}회</p>`).join('')}</div>`:''}
+ <div class="card left">${SHOW[x.type].filter(p=>p in x).map(p=>`<div class="row"><span>${F[p][0]}${x.side&&p==='reps'?' (좌우 각각)':''}${p==='goal'?`<br><span class="dim">라운드당 ${mmss(x.min*60/x.goal)}</span>`:''}</span>${step('cfg',p,F[p][4](x[p]),F[p][0])}</div>`).join('')}</div>
+ <div style="margin-top:auto"><button class="go" data-a="start">${n&&x.type!=='time'?`이어서 하기 (${n}세트 완료)`:'운동 시작'}</button>${n||(x.type==='cindy'&&S.work[k]?.cindy)?'<button class="sub" data-a="reset">오늘 기록 지우기</button>':''}</div></div>`}
+function logView(){const c=S.hist.filter(h=>h.cindy),best=Math.max(0,...c.map(h=>+h.cindy.rounds||0)),mx=Math.max(0,...S.hist.map(h=>+h.dead||0)),nm={mon:'월요일 루틴',wed:'수요일 루틴'};
+ return`<header><h1>기록</h1><p class="dim">${S.hist.length?`지금까지 ${S.hist.length}번 운동했어요`:'운동을 저장하면 여기에 쌓여요'}</p></header>
+ <div class="key"><div class="card"><span class="dim">신디 최고</span><b>${best||'–'}</b>라운드</div><div class="card"><span class="dim">데드 최고</span><b>${mx||'–'}</b>kg</div></div>
+ ${c.length?`<section class="card"><h2>최근 신디</h2>${c.slice(0,8).map(h=>`<div class="b"><span>${esc(h.date.slice(5).replace('-','/'))}</span><span><i style="width:${best?Math.max(3,(+h.cindy.rounds||0)/best*100):3}%"></i></span><span>${esc(h.cindy.rounds)}R, ${esc(h.cindy.min)}분</span></div>`).join('')}</section>`:''}
+ ${S.hist.length?`<section class="card"><h2 style="margin-bottom:12px">지난 운동</h2>${S.hist.map(h=>`<div class="hist"><div><strong>${esc(h.date)} ${nm[h.k]||''}</strong><p class="dim">${(Array.isArray(h.items)?h.items:[]).map(esc).join('\n')}</p></div><button data-a="del" data-v="${esc(h.id)}" aria-label="${esc(h.date)} 기록 삭제">삭제</button></div>`).join('')}</section>`:''}
+ <section class="card"><details><summary>기록 백업과 복원</summary><p class="dim">기록은 이 폰의 브라우저에만 저장돼요. 브라우저 데이터를 지우면 사라지니 가끔 복사해 두세요.</p>
+ <button class="pill" style="margin-top:12px" data-a="copy">백업 복사</button><textarea id="backup" aria-label="백업 내용" placeholder="복원할 백업 내용을 붙여넣기"></textarea><button class="pill" style="margin-top:8px" data-a="restore">복원하기</button></details></section>`}
+function render(){const k=S.tab;
+ document.querySelectorAll('nav button').forEach(b=>b.dataset.v===k?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ $('app').innerHTML=k==='log'?logView():`<header><h1>${k==='mon'?'신디 데이':'데드 데이'}</h1><p class="dim">${k==='mon'?'월요일, 약 35분':'수요일, 약 40분'}</p></header>${PROG[k].map(x=>item(k,x)).join('')}<button class="go" style="margin-top:22px" data-a="save">오늘 운동 저장</button>${saveOk?'':'<p class="hot" style="margin-top:12px">이 브라우저에서는 기록을 저장할 수 없어요.</p>'}`}
+
+const el=r=>((r.pauseAt||Date.now())-r.st)/1000;
+const head=(r,name,x)=>`<div class="top"><button class="rd" data-a="${x}">${x==='ask'?'종료':'목록'}</button><h2>${name}</h2>${r.st?`<button class="rd" data-a="pause">${r.pauseAt?'재개':'정지'}</button>`:'<span style="width:60px"></span>'}</div>`;
+function live(){const r=S.run,L=$('live'),f=document.activeElement?.dataset;L.hidden=!r&&!S.view;
+ if(L.hidden){L.innerHTML='';return}
+ if(!r)L.innerHTML=setup();
+ else if(r.type==='cindy'&&r.end)L.innerHTML=`<div><div><p class="dim" style="margin-top:28px">신디 ${r.min}분 끝</p><p class="big" style="margin-top:20px">${r.sp.length}</p><p style="font-size:20px;font-weight:700">라운드</p></div>
+  <div class="card"><p>마지막에 더 한 횟수</p><div class="row" style="justify-content:center">${step('extra','',r.extra+'회','추가 횟수')}</div><p class="dim" style="margin-top:12px">풀업 ${r.pull}, 푸시업 ${r.push}, 스쿼트 ${r.squat} 순서로 센 합계</p></div>
+  <div class="ask"><button class="go" data-a="keep">기록에 넣기</button><button class="sub" data-a="drop">버리기</button></div></div>`;
+ else if(r.type==='cindy'&&ask)L.innerHTML=`<div><h2 style="margin-top:40px;font-size:28px">여기서 끝낼까요?</h2><p><span class="big">${r.sp.length}</span><br>라운드</p><div class="ask"><button class="go" data-a="resume">계속하기</button><button class="alt" data-a="finish">끝내고 기록</button><button class="sub" data-a="drop">기록 없이 나가기</button></div></div>`;
+ else if(r.type==='cindy')L.innerHTML=`<div>${head(r,'신디','ask')}<div><p class="dim" id="lab"></p><p id="time" role="timer"></p><div class="track"><i id="prog"></i></div></div>${trio(r)}
+  <div><p class="dim">라운드</p><p class="big" id="rounds">${r.sp.length}</p><p id="pace" style="min-height:24px"></p></div>
+  <div><button class="go" id="hit" data-a="round">라운드 완료</button><button class="sub" data-a="unround">마지막 라운드 취소</button></div></div>`;
+ else if(r.type==='time')L.innerHTML=`<div>${head(r,ex(r.k,r.id).name,'leave')}<div><p class="dim" id="lab"></p><p id="time" role="timer"></p><div class="track"><i id="prog"></i></div></div><p class="dim">${ex(r.k,r.id).note}</p><button class="go" id="hit" data-a="timeDone">워밍업 완료</button></div>`;
+ else{const x=get(r.k,r.id),n=cnt(r.k,r.id),all=n>=x.sets,ws=x.type==='warm'?warmSets()[Math.min(n,2)]:null,kg=ws?ws[0]:x.kg,reps=ws?ws[1]:x.reps;
+  L.innerHTML=`<div>${head(r,x.name,'leave')}<div><p class="dim" id="lab"></p><p id="time" role="timer"></p></div>
+  <div class="reps" style="grid-template-columns:repeat(${kg?3:2},1fr)">${kg?`<p><b>${kg}</b>kg</p>`:''}<p><b>${reps}</b>${x.side?'회 (좌우 각각)':'회'}</p><p><b>${x.sets}</b>목표 세트</p></div>
+  <div><p class="dim">완료한 세트</p><p class="big" id="rounds">${n}</p><p style="min-height:24px">${all?'모두 끝났어요':''}</p></div>
+  <div><button class="go" id="hit" data-a="${all?'leave':'setDone'}">${all?'목록으로':'세트 완료'}</button><button class="sub" data-a="unset">마지막 세트 취소</button></div></div>`}
+ if(f?.a)[...L.querySelectorAll(`[data-a="${f.a}"]`)].find(b=>b.dataset.v===f.v&&b.dataset.d===f.d)?.focus({preventScroll:true});
+ tick()}
+function tick(){const r=S.run,now=Date.now();if(!r||r.end||!$('time'))return;
+ if(r.type==='cindy'||r.type==='time'){const e=el(r),tot=r.min*60,left=tot-e;
+  if(left<=0){beep(1200,.9);ask=false;if(r.type==='cindy'){r.end=true;store();live()}else{A.timeDone();store();render();live();awake()}return}
+  const s=Math.ceil(e<0?-e:left),id=(e<0?'c':'l')+s;
+  if(!r.pauseAt&&s<=3&&id!==last){last=id;beep(660)}
+  if(r.type==='cindy'&&e>=0&&e<1&&last!=='go'&&!r.pauseAt){last='go';beep(1200,.5)}
+  $('lab').textContent=r.pauseAt?'일시정지':e<0?'준비':'남은 시간';$('time').textContent=e<0?s:mmss(left);$('prog').style.width=Math.max(0,e/tot*100)+'%';
+  if(r.type==='cindy'){const off=e<0||!!r.pauseAt,n=r.sp.length;$('hit').disabled=off;$('hit').style.opacity=off?.4:1;
+   $('pace').textContent=n?`이 속도면 약 ${Math.floor(tot/(r.sp[n-1]/n))}라운드 (목표 ${r.goal})`:`목표 ${r.goal}라운드, 라운드당 ${mmss(tot/r.goal)}`}}
+ else{const q=r.restEnd?(r.restEnd-now)/1000:0;
+  if(r.restEnd&&q<=0){if(q>-5)beep(1000,.6);r.restEnd=null;store()}
+  $('lab').textContent=q>0?'휴식':'';$('time').textContent=q>0?mmss(q):cnt(r.k,r.id)>=get(r.k,r.id).sets?'끝':'시작'}}
+setInterval(tick,200);
+
+const A={
+ tab(d){S.tab=d.v;S.view=null;scrollTo(0,0)},open(d){S.view=d.v;$('live').scrollTop=0},close(){S.view=null},
+ cfg(d){const x=get(S.tab,S.view),f=F[d.v];(S.cfg[S.tab+x.id]??={})[d.v]=num(x[d.v]+d.d*f[1],f[2],f[3],x[d.v])},
+ start(){const k=S.tab,x=get(k,S.view),b={k,id:x.id,type:x.type};ask=false;last='';
+  if(x.type==='cindy')S.run={...b,st:Date.now()+x.cd*1000,min:x.min,goal:x.goal,pull:x.pull,push:x.push,squat:x.squat,sp:[],extra:0,pauseAt:null,end:false};
+  else if(x.type==='time')S.run={...b,st:Date.now(),min:x.min,pauseAt:null};else S.run={...b,restEnd:null}},
+ reset(){const k=S.tab,id=S.view,old=JSON.stringify(S.work[k]);if(id==='cindy')W(k).cindy=null;else W(k).done[id]=0;toast('오늘 기록을 지웠어요',()=>S.work[k]=JSON.parse(old))},
+ setDone(){const r=S.run,w=W(r.k),x=get(r.k,r.id);if(r.at&&Date.now()-r.at<800)return;r.at=Date.now();w.done[r.id]=cnt(r.k,r.id)+1;r.restEnd=x.rest&&w.done[r.id]<x.sets?Date.now()+x.rest*1000:null;beep(880,.1)},
+ unset(){const r=S.run;W(r.k).done[r.id]=Math.max(0,cnt(r.k,r.id)-1);r.restEnd=null;r.at=0},
+ timeDone(){const r=S.run;W(r.k).done[r.id]=1;S.run=null;S.view=null},
+ leave(){S.run=null;S.view=null},
+ pause(){const r=S.run;if(r.pauseAt){r.st+=Date.now()-r.pauseAt;r.pauseAt=null}else r.pauseAt=Date.now()},
+ ask(){ask=true;S.run.pauseAt??=Date.now()},
+ resume(){ask=false;const r=S.run;r.st+=Date.now()-r.pauseAt;r.pauseAt=null},
+ round(){const r=S.run,e=el(r);if(e<0||r.pauseAt||e-(r.sp.at(-1)??-9)<1)return;r.sp.push(e);beep(880,.1)},
+ unround(){S.run.sp.pop()},
+ finish(){ask=false;const r=S.run;r.end=true;r.min=Math.max(1,Math.round(el(r)/60))},
+ extra(d){const r=S.run;r.extra=num(r.extra+ +d.d,0,Math.max(0,r.pull+r.push+r.squat-1),0)},
+ keep(){const r=S.run;W(r.k).cindy={min:r.min,rounds:r.sp.length,extra:r.extra,reps:[r.pull,r.push,r.squat],sp:r.sp.map(Math.round)};S.run=null;S.view=null;toast('신디 기록 완료. 저장 버튼으로 마무리하세요')},
+ drop(){ask=false;S.run=null},
+ save(){const k=S.tab,old=JSON.stringify(S);if(!archive(k)){toast('아직 완료한 운동이 없어요');return}S.tab='log';scrollTo(0,0);toast('저장했어요',()=>S=clean(JSON.parse(old)))},
+ del(d){const i=S.hist.findIndex(h=>String(h.id)===d.v);if(i<0)return;const[h]=S.hist.splice(i,1);toast('기록을 지웠어요',()=>S.hist.splice(i,0,h))},
+ undo(){undo?.();undo=null;$('toast').hidden=true},
+ copy(){const t=JSON.stringify({cfg:S.cfg,hist:S.hist});const fail=()=>{const b=$('backup');b.value=t;b.select();toast('아래 내용을 직접 복사해 주세요')};
+  try{navigator.clipboard.writeText(t).then(()=>toast('백업을 복사했어요'),fail)}catch(e){fail()}return false},
+ restore(){const old=JSON.stringify(S);try{const o=JSON.parse($('backup').value);if(!Array.isArray(o.hist))throw 0;S=clean({...o,tab:'log',work:S.work});toast('복원했어요',()=>S=clean(JSON.parse(old)))}catch(e){toast('백업 내용을 읽을 수 없어요');return false}}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;unlock();if(A[b.dataset.a]?.(b.dataset)===false)return;store();render();live();awake()});
+store();render();live();awake();
+}
+</script>
+</body>
+</html>
