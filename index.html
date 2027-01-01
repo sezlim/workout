@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>신디 데드 루틴</title>
-<meta name="claude:search" content="한국어 운동 타이머와 기록장. 월요일은 시간과 횟수를 설정하는 신디(AMRAP) 타이머와 라운드 카운터, 수요일은 데드리프트 5x5와 로테이션 런지 세트 카운터, 휴식 타이머, 폰에 저장한 스트레칭 영상 재생, 지난 기록을 보여준다. 검은 바탕에 주황 버튼과 큰 숫자. Cindy WOD timer, workout log, gym tracker.">
+<meta name="claude:search" content="한국어 운동 타이머와 기록장. 월요일은 시간과 횟수를 설정하는 신디(AMRAP) 타이머와 라운드 카운터, 수요일은 데드리프트 5x5와 로테이션 런지 세트 카운터, 휴식 타이머, 스트레칭 영상 재생, 지난 기록을 보여준다. 검은 바탕에 주황 버튼과 큰 숫자. Cindy WOD timer, workout log, gym tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#121110">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -55,14 +55,14 @@ nav button[aria-current=page]{color:var(--hot)}
 </style>
 <section id="str" aria-label="스트레칭" hidden>
  <header style="margin-bottom:12px"><h1>스트레칭</h1><p class="dim" id="strInfo">영상 보며 따라하기, 8동작</p></header>
- <div id="pick" class="card"><h2>영상을 한 번만 골라주세요</h2><p class="dim" style="margin-top:6px">이 폰의 브라우저 안에만 저장돼요. 인터넷에 올라가지 않아요.</p><label class="go file"><span id="pickTxt">영상 고르기</span><input type="file" id="strFile" accept="video/*"></label></div>
+ <div id="pick" class="card"><h2>폰에 있는 영상으로 보기</h2><p class="dim" style="margin-top:6px">고른 영상은 이 폰의 브라우저 안에만 저장돼요.</p><label class="go file"><span id="pickTxt">영상 고르기</span><input type="file" id="strFile" accept="video/*"></label></div>
  <div id="player" hidden>
   <div id="stick"><video id="vid" controls playsinline preload="metadata"></video>
   <div class="ctl"><button data-a="chPrev">이전 동작</button><button class="go" id="vplay" data-a="vplay">재생</button><button data-a="chNext">다음 동작</button></div></div>
   <label class="sw"><span>설명 건너뛰고 동작만 하기</span><input type="checkbox" id="strSkip"></label>
   <div id="chaps"></div>
   <button class="go" style="margin-top:14px" data-a="strDone">스트레칭 완료 기록</button>
-  <button class="sub" data-a="strDel">다른 영상으로 바꾸기</button>
+  <button class="sub" data-a="strDel">폰에 있는 영상 쓰기 (데이터 절약)</button>
  </div>
 </section>
 <nav aria-label="메뉴"><button data-a="tab" data-v="mon">월요일</button><button data-a="tab" data-v="wed">수요일</button><button data-a="tab" data-v="str">스트레칭</button><button data-a="tab" data-v="log">기록</button></nav>
@@ -220,13 +220,14 @@ setInterval(tick,200);
 const CH=[['햄스트링','앉아서 다리 뻗고 앞으로 숙이기',0,82],['엉덩이와 안쪽 허벅지','다리 벌리고 앞으로 숙이기',179,239],['안쪽 허벅지','발바닥 붙인 나비 자세',331,392],['옆구리와 안쪽 허벅지','다리 벌리고 옆으로 숙이기',468,533],['고관절 앞뒤','골반을 돌리며 좌우 전환',762,824],['어깨 위로 뻗기','엎드려 가슴 내리기',926,986],['어깨 앞쪽','팔 뒤로 두고 몸 돌리기',1066,1109],['등과 가슴','브릿지 자세',1187,1219]],END=1258,LEN=1311;
 const V=$('vid');let url=null,fits=true,cur=-1,saved=0;
 const idb=(mode,fn)=>new Promise((ok,no)=>{const q=indexedDB.open('stretch',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=()=>no(q.error);q.onsuccess=()=>{const d=q.result,t=d.transaction('f',mode),x=fn(t.objectStore('f'));t.oncomplete=()=>{d.close();ok(x.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}}});
-function showVid(b){if(url)URL.revokeObjectURL(url);url=b?URL.createObjectURL(b):null;$('pick').hidden=!!b;$('player').hidden=!b;if(b)V.src=url;else{V.removeAttribute('src');V.load()}}
+// 폰에 저장한 영상이 있으면 그걸, 없으면 페이지에 올린 stretch.mp4를 재생
+function showVid(b){if(url)URL.revokeObjectURL(url);url=b?URL.createObjectURL(b):null;$('pick').hidden=true;$('player').hidden=false;V.src=url||'stretch.mp4'}
 const chAt=t=>{let i=-1;CH.forEach((c,n)=>{if(t>=c[2]-.3)i=n});return t>=END?CH.length:i};
 function chaps(){$('chaps').innerHTML=fits?CH.map((c,i)=>{const a=S.str.skip?c[3]:c[2],z=CH[i+1]?.[2]??END;return`<button data-a="chap" data-v="${i}" aria-current="${i===cur}"><span><strong>${c[0]}</strong><span class="dim">${c[1]}</span></span><span>${mmss(z-a)}</span></button>`}).join(''):'';
  const s=CH.reduce((n,c,i)=>n+(CH[i+1]?.[2]??END)-c[3],0);$('strInfo').textContent=fits?`영상 보며 따라하기, 8동작 약 ${Math.round((S.str.skip?s:END)/60)}분`:'영상 보며 따라하기'}
 const go=i=>{const c=CH[i];if(!c)return;V.currentTime=S.str.skip?c[3]:c[2];V.play().catch(()=>{})};
 V.addEventListener('loadedmetadata',()=>{fits=Math.abs(V.duration-LEN)<4;if(S.str.t>2&&S.str.t<V.duration-5)V.currentTime=S.str.t;else if(fits&&S.str.skip)V.currentTime=CH[0][3];cur=chAt(V.currentTime);chaps()});
-V.addEventListener('error',()=>{if(V.getAttribute('src'))toast('이 영상은 재생할 수 없어요. 다른 파일을 골라주세요')});
+V.addEventListener('error',()=>{$('pick').hidden=false;$('player').hidden=true;if(S.tab==='str')toast('영상을 불러오지 못했어요. 인터넷을 확인하거나 폰에 있는 영상을 골라주세요')});
 for(const e of['play','pause'])V.addEventListener(e,()=>$('vplay').textContent=V.paused?'재생':'멈춤');
 V.addEventListener('ended',()=>{S.str.t=0;store()});
 V.addEventListener('timeupdate',()=>{const t=V.currentTime;if(fits){const i=chAt(t),c=CH[i];
@@ -237,7 +238,7 @@ $('strSkip').checked=S.str.skip;$('strSkip').addEventListener('change',e=>{S.str
 $('strFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;S.str.t=0;$('pickTxt').textContent='저장하는 중...';showVid(f);
  try{await idb('readwrite',s=>s.put(f,'v'));navigator.storage?.persist?.().catch(()=>{});toast('영상을 저장했어요. 다음부터 바로 재생돼요')}catch(x){toast('폰에 저장하지 못했어요. 지금은 볼 수 있지만 다음에 다시 골라야 해요')}
  $('pickTxt').textContent='영상 고르기'});
-idb('readonly',s=>s.get('v')).then(b=>{if(b&&!url)showVid(b)}).catch(()=>{});
+idb('readonly',s=>s.get('v')).catch(()=>null).then(b=>{if(!url)showVid(b)});
 chaps();
 
 const A={
